@@ -9,6 +9,8 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+## [0.23.2] - 2026-11-28
+
 ### Changed
 
 - **The manifest no longer sets `homepage`.** It was the same URL as
