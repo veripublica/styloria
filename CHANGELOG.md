@@ -9,6 +9,12 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The manifest no longer sets `homepage`.** It was the same URL as
+  `repository`, which crates.io already shows, and newer Cargo releases
+  warn about the duplicate.
+
 ## [0.23.1] - 2026-11-22
 
 ### Changed
