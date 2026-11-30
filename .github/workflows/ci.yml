@@ -49,7 +49,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: veripublica/epub-test-books
-          ref: 3a4c277d721c1d978de740d1f9db409f3db8b11b # v0.10.0
+          ref: 3d4bf64698ec6d37016a5393b934ef347927bd5b # v0.11.1
           path: test-books
           persist-credentials: false
 
