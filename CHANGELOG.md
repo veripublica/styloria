@@ -9,6 +9,8 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-05
+
 ### Changed
 
 - **styloria is now licensed under AGPL-3.0-only alone.** Releases up to
