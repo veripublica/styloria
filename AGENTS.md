@@ -370,11 +370,11 @@ real stylesheets, not only on synthetic tests.
 
 ## Contributing and security
 
-External pull requests are not accepted until a CLA is in place, because the
-dual licence requires one copyright holder; see `CONTRIBUTING.md`. Report
-security problems as `SECURITY.md` says, not in a public issue.
+Pull requests are welcome under AGPL-3.0-only, inbound = outbound: the
+contributor keeps the copyright and signs no agreement; see `CONTRIBUTING.md`.
+Report security problems as `SECURITY.md` says, not in a public issue.
 
 ## Licence
 
-`AGPL-3.0-only OR LicenseRef-veripublica-Commercial`: see `LICENSE` and
-`LICENSE-COMMERCIAL.md`.
+`AGPL-3.0-only`: see `LICENSE`. Releases up to 0.23.2 were also offered under
+a commercial licence; that offer has ended.

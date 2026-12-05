@@ -9,6 +9,15 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **styloria is now licensed under AGPL-3.0-only alone.** Releases up to
+  0.23.2 were also offered under a commercial licence; that offer has ended,
+  and `LICENSE-COMMERCIAL.md` is gone. Nothing changes for anyone already
+  using styloria under the AGPL.
+- **Pull requests are welcome** under AGPL-3.0-only. Contributors keep their
+  copyright and sign no agreement; `CONTRIBUTING.md` says how.
+
 ## [0.23.2] - 2026-11-28
 
 ### Changed

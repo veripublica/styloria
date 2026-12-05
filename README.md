@@ -38,6 +38,5 @@ declines to do, is in [`AGENTS.md`](./AGENTS.md).
 
 ## Licence
 
-AGPL-3.0-only, or a [commercial licence](./LICENSE-COMMERCIAL.md) if you need
-to use it in closed-source software: write to me at baris@kayadelen.com. I can't
-accept pull requests yet, and [`CONTRIBUTING.md`](./CONTRIBUTING.md) says why.
+AGPL-3.0-only. Pull requests are welcome under the same licence, with no
+agreement to sign: [`CONTRIBUTING.md`](./CONTRIBUTING.md) says how.
