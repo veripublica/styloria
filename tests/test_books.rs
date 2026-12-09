@@ -16,17 +16,17 @@
 //!   the parsed sheet keeps do not panic;
 //! - that answer covers every declaration of the tree once, in source order,
 //!   and its spans lie in the text too;
-//! - every span of the tree, of a syntax error and of a diagnostic lies in
-//!   the text, on character boundaries;
+//! - every span of the tree, of a syntax error, of a diagnostic and of a CSS2
+//!   departure lies in the text, on character boundaries;
 //! - serializing is a fixed point: the text serialized once parses to a tree
 //!   that serializes to the same text.
 
 use std::path::{Path, PathBuf};
 
 use styloria::{
-    BlockItem, ComponentValue, DecodeError, Kept, Rule, Span, Spanned, cssom_declarations,
-    decode_stylesheet, encode_stylesheet, parse_selector_list, parse_stylesheet,
-    serialize_stylesheet, validate_parsed_stylesheet,
+    BlockItem, ComponentValue, DecodeError, Kept, Rule, Span, Spanned, css2_departures,
+    cssom_declarations, decode_stylesheet, encode_stylesheet, parse_selector_list,
+    parse_stylesheet, serialize_stylesheet, validate_parsed_stylesheet,
 };
 
 const VAR: &str = "STYLORIA_TEST_BOOKS_CSS";
@@ -92,6 +92,7 @@ fn check(bytes: &[u8]) -> Result<(), String> {
     }
     spans.extend(errors.iter().map(|e| e.span));
     spans.extend(validate_parsed_stylesheet(&sheet).iter().map(|d| d.span));
+    spans.extend(css2_departures(&sheet).iter().map(|d| d.span));
     for rule in &sheet.rules {
         if let Rule::Qualified(q) = &rule.node
             && let Err(errs) = parse_selector_list(&q.prelude)

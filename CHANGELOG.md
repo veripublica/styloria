@@ -9,6 +9,36 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`css2` module: what a stylesheet holds outside CSS2**
+  (REC-CSS2-19980512), the Recommendation EPUB 2 cites.
+  `css2_departures(&sheet)`, `css2_block_departures(&items)` and
+  `css2_declaration_departures(&decl)` list each construct outside Appendix D's
+  grammar or CSS2's at-rules, property names and values, in source order, each
+  with a `Css2DepartureKind` and a span. The kinds:
+  - at-rules CSS2 lacks, or in a place its grammar has none;
+  - `@namespace`, with its prefix and whether a selector uses it;
+  - media queries where CSS2 takes a media type;
+  - nested rules, and declarations directly in `@media`;
+  - property names (vendor-prefixed, custom or undefined);
+  - values;
+  - selector pieces (`::`, `~`, `^=`, `:not(.a)`, `ns|E`, …).
+
+  A name after one colon and a media type name are not judged, since the
+  grammar takes any identifier there.
+
+### Changed
+
+- **CSS2's value grammars now include the 2003 errata's Known Errors and CSS2's
+  own base types.** This affects `valid_under`, `descriptor_valid_under` and
+  the `valid_under` of diagnostics. The errata add `transparent` as a border
+  colour and allow `0` without a unit for angles, times and frequencies. A
+  shorthand takes `inherit` only alone. The base types are CSS2's own: its
+  units only, no `calc()`, `#rgb` and `#rrggbb` only, no exponent, and
+  identifiers that do not start with `-`. So `marker-offset: 1rem` is no longer
+  `ValidUnder::Css2`.
+
 ## [0.24.0] - 2026-12-05
 
 ### Changed

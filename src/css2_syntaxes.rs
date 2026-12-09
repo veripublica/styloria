@@ -1,6 +1,6 @@
-// CSS2's value grammars (REC-CSS2-19980512, Appendices F and G), each row in
-// CSS Values 4's value definition syntax, for telling whether a value today's
-// grammars reject was valid CSS2. Sorted by name. Regenerated, not
+// CSS2's value grammars (REC-CSS2-19980512, Appendices F and G, with the
+// errata's Known Errors), each row in CSS Values 4's value definition syntax,
+// for telling whether a value is valid CSS2. Sorted by name. Regenerated, not
 // hand-maintained: veripublica/styloria/gen/css2.py.
 
 pub(crate) const CSS2_PROPERTY_SYNTAXES: &[(&str, &str)] = &[
@@ -52,7 +52,7 @@ pub(crate) const CSS2_PROPERTY_SYNTAXES: &[(&str, &str)] = &[
     ),
     (
         "background",
-        "[<'background-color'> || <'background-image'> || <'background-repeat'> || <'background-attachment'> || <'background-position'>] | inherit",
+        "[[ <color> | transparent ] || [ <url> | none ] || [ repeat | repeat-x | repeat-y | no-repeat ] || [ scroll | fixed ] || [ [ [<percentage> | <length> ]{1,2} | [ [top | center | bottom] || [left | center | right] ] ] ]] | inherit",
     ),
     ("background-attachment", "scroll | fixed | inherit"),
     ("background-color", "<color> | transparent | inherit"),
@@ -67,38 +67,38 @@ pub(crate) const CSS2_PROPERTY_SYNTAXES: &[(&str, &str)] = &[
     ),
     (
         "border",
-        "[ <'border-width'> || <'border-style'> || <color> ] | inherit",
+        "[ <border-width> || <border-style> || [ <color> | transparent ] ] | inherit",
     ),
     (
         "border-bottom",
-        "[ <'border-top-width'> || <'border-style'> || <color> ] | inherit",
+        "[ <border-width> || <border-style> || [ <color> | transparent ] ] | inherit",
     ),
-    ("border-bottom-color", "<color> | inherit"),
+    ("border-bottom-color", "<color> | transparent | inherit"),
     ("border-bottom-style", "<border-style> | inherit"),
     ("border-bottom-width", "<border-width> | inherit"),
     ("border-collapse", "collapse | separate | inherit"),
     ("border-color", "<color>{1,4} | transparent | inherit"),
     (
         "border-left",
-        "[ <'border-top-width'> || <'border-style'> || <color> ] | inherit",
+        "[ <border-width> || <border-style> || [ <color> | transparent ] ] | inherit",
     ),
-    ("border-left-color", "<color> | inherit"),
+    ("border-left-color", "<color> | transparent | inherit"),
     ("border-left-style", "<border-style> | inherit"),
     ("border-left-width", "<border-width> | inherit"),
     (
         "border-right",
-        "[ <'border-top-width'> || <'border-style'> || <color> ] | inherit",
+        "[ <border-width> || <border-style> || [ <color> | transparent ] ] | inherit",
     ),
-    ("border-right-color", "<color> | inherit"),
+    ("border-right-color", "<color> | transparent | inherit"),
     ("border-right-style", "<border-style> | inherit"),
     ("border-right-width", "<border-width> | inherit"),
     ("border-spacing", "<length> <length>? | inherit"),
     ("border-style", "<border-style>{1,4} | inherit"),
     (
         "border-top",
-        "[ <'border-top-width'> || <'border-style'> || <color> ] | inherit",
+        "[ <border-width> || <border-style> || [ <color> | transparent ] ] | inherit",
     ),
-    ("border-top-color", "<color> | inherit"),
+    ("border-top-color", "<color> | transparent | inherit"),
     ("border-top-style", "<border-style> | inherit"),
     ("border-top-width", "<border-width> | inherit"),
     ("border-width", "<border-width>{1,4} | inherit"),
@@ -116,7 +116,7 @@ pub(crate) const CSS2_PROPERTY_SYNTAXES: &[(&str, &str)] = &[
         "[ <ident> <integer>? ]+ | none | inherit",
     ),
     ("counter-reset", "[ <ident> <integer>? ]+ | none | inherit"),
-    ("cue", "[ <'cue-before'> || <'cue-after'> ] | inherit"),
+    ("cue", "[ [ <url> | none ] || [ <url> | none ] ] | inherit"),
     ("cue-after", "<url> | none | inherit"),
     ("cue-before", "<url> | none | inherit"),
     (
@@ -136,7 +136,7 @@ pub(crate) const CSS2_PROPERTY_SYNTAXES: &[(&str, &str)] = &[
     ("float", "left | right | none | inherit"),
     (
         "font",
-        "[ [ <'font-style'> || <'font-variant'> || <'font-weight'> ]? <'font-size'> [ / <'line-height'> ]? <'font-family'> ] | caption | icon | menu | message-box | small-caption | status-bar | inherit",
+        "[ [ [ normal | italic | oblique ] || [ normal | small-caps ] || [ normal | bold | <css2-font-weight> | bolder | lighter ] ]? [ <absolute-size> | <relative-size> | <length> | <percentage> ] [ / [ normal | <number> | <length> | <percentage> ] ]? [ [ <family-name> | <generic-family> ]# ] ] | caption | icon | menu | message-box | small-caption | status-bar | inherit",
     ),
     (
         "font-family",
@@ -166,7 +166,7 @@ pub(crate) const CSS2_PROPERTY_SYNTAXES: &[(&str, &str)] = &[
     ),
     (
         "list-style",
-        "[ <'list-style-type'> || <'list-style-position'> || <'list-style-image'> ] | inherit",
+        "[ [ disc | circle | square | decimal | decimal-leading-zero | lower-roman | upper-roman | lower-greek | lower-alpha | lower-latin | upper-alpha | upper-latin | hebrew | armenian | georgian | cjk-ideographic | hiragana | katakana | hiragana-iroha | katakana-iroha | none ] || [ inside | outside ] || [ <url> | none ] ] | inherit",
     ),
     ("list-style-image", "<url> | none | inherit"),
     ("list-style-position", "inside | outside | inherit"),
@@ -188,7 +188,7 @@ pub(crate) const CSS2_PROPERTY_SYNTAXES: &[(&str, &str)] = &[
     ("orphans", "<integer> | inherit"),
     (
         "outline",
-        "[ <'outline-color'> || <'outline-style'> || <'outline-width'> ] | inherit",
+        "[ [ <color> | invert ] || [ <border-style> ] || [ <border-width> ] ] | inherit",
     ),
     ("outline-color", "<color> | invert | inherit"),
     ("outline-style", "<border-style> | inherit"),
@@ -291,7 +291,7 @@ pub(crate) const CSS2_TYPE_SYNTAXES: &[(&str, &str)] = &[
     ),
     (
         "counter",
-        "counter( <ident> ) | counter( <ident> , <'list-style-type'> ) | counters( <ident> , <string> ) | counters( <ident> , <string> , <'list-style-type'> )",
+        "counter( <ident> ) | counter( <ident> , [ disc | circle | square | decimal | decimal-leading-zero | lower-roman | upper-roman | lower-greek | lower-alpha | lower-latin | upper-alpha | upper-latin | hebrew | armenian | georgian | cjk-ideographic | hiragana | katakana | hiragana-iroha | katakana-iroha | none ] ) | counters( <ident> , <string> ) | counters( <ident> , <string> , [ disc | circle | square | decimal | decimal-leading-zero | lower-roman | upper-roman | lower-greek | lower-alpha | lower-latin | upper-alpha | upper-latin | hebrew | armenian | georgian | cjk-ideographic | hiragana | katakana | hiragana-iroha | katakana-iroha | none ] )",
     ),
     (
         "family-name",

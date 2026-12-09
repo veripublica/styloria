@@ -317,12 +317,32 @@ pub(crate) fn rejected_descriptor_valid_under(
 /// Whether the value fits CSS2's grammar for `key`. Only the strict match
 /// counts: every type in that table is defined.
 fn fits_css2(key: &str, items: &[&ComponentValue<'_>]) -> bool {
+    css2_fit(key, items) == Some(true)
+}
+
+/// Whether CSS2 (REC-CSS2-19980512 with its errata) defines `key`: a
+/// property, or `@font-face/<descriptor>`. ASCII lowercase.
+pub(crate) fn is_css2_key(key: &str) -> bool {
+    css2_grammars().properties.contains_key(key)
+}
+
+/// Whether `value` fits CSS2's grammar for `key` (as [`is_css2_key`] names
+/// it): `None` when `key` has no CSS2 grammar or matching ran out of steps.
+pub(crate) fn css2_value_fits(key: &str, value: &[Spanned<ComponentValue<'_>>]) -> Option<bool> {
+    css2_fit(key, &significant(value))
+}
+
+/// [`css2_value_fits`] on significant items. The base types are CSS2's own
+/// ([`css2_base_type`]).
+fn css2_fit(key: &str, items: &[&ComponentValue<'_>]) -> Option<bool> {
     let g = css2_grammars();
     let Some(Some(node)) = g.properties.get(key) else {
-        return false;
+        return None;
     };
-    let matcher = Matcher::new(g, false, step_budget(items, MAX_VALUE_DEPTH));
-    matcher.full(node, items, 0) && !matcher.exhausted.get()
+    let mut matcher = Matcher::new(g, false, step_budget(items, MAX_VALUE_DEPTH));
+    matcher.css2 = true;
+    let fits = matcher.full(node, items, 0);
+    (!matcher.exhausted.get()).then_some(fits)
 }
 
 /// CSS Values 4 Appendix C's list. Not the shorthands that include these
@@ -874,6 +894,8 @@ const MAX_ANY_ORDER: usize = 32;
 struct Matcher<'g> {
     g: &'g Grammars,
     lenient: bool,
+    /// The base types are CSS2's ([`css2_base_type`]), not today's.
+    css2: bool,
     steps: Cell<u32>,
     exhausted: Cell<bool>,
 }
@@ -891,6 +913,7 @@ impl<'g> Matcher<'g> {
         Matcher {
             g,
             lenient,
+            css2: false,
             steps: Cell::new(budget),
             exhausted: Cell::new(false),
         }
@@ -1063,7 +1086,7 @@ impl<'g> Matcher<'g> {
         if matches!(name, "any-value" | "declaration-value") {
             return (pos + 1..=l.items.len()).collect();
         }
-        if let Some(fits) = item.and_then(|v| base_type(name, range, v)) {
+        if let Some(fits) = item.and_then(|v| self.base(name, range, v)) {
             return if fits { vec![pos + 1] } else { Vec::new() };
         }
         if is_base_type(name) {
@@ -1095,7 +1118,7 @@ impl<'g> Matcher<'g> {
             return None;
         }
         if is_base_type(name) {
-            return base_type(name, Some(range), v);
+            return self.base(name, Some(range), v);
         }
         let node = self.g.types.get(name)?.as_ref()?;
         let alts = match node {
@@ -1110,6 +1133,15 @@ impl<'g> Matcher<'g> {
             any |= self.ranged(name, range, v, depth + 1)?;
         }
         Some(any)
+    }
+
+    /// One value against a base type, today's or CSS2's.
+    fn base(&self, name: &str, range: Option<Range>, v: &ComponentValue<'_>) -> Option<bool> {
+        if self.css2 {
+            css2_base_type(name, range, v)
+        } else {
+            base_type(name, range, v)
+        }
     }
 
     /// Juxtaposition, with CSS Values 4 §2.6's omitted commas: a comma in
@@ -1401,6 +1433,64 @@ fn base_type(name: &str, range: Option<Range>, v: &ComponentValue<'_>) -> Option
         "number-token" => matches!(token, Some(Token::Number { .. })),
         "percentage-token" => matches!(token, Some(Token::Percentage { .. })),
         "function-token" => matches!(v, ComponentValue::Function { .. }),
+        _ => return None,
+    })
+}
+
+/// [`base_type`] as CSS2 reads it (REC-CSS2-19980512 §4.3 and D.2, with the
+/// errata): its own units, no math functions, an exponent nowhere (D.2 reads
+/// `1e3` as a DIMEN, which is no term), `#rgb` and `#rrggbb` only, `url()`
+/// holding a URL or one string, and identifiers that do not start with `-`
+/// (the errata's `nmstart` is `[a-z_]`, a non-ASCII code point, or an escape;
+/// an escaped leading `-` is read as `-` here). The errata let `0` stand for an
+/// angle, a time and a frequency, as for a length.
+fn css2_base_type(name: &str, range: Option<Range>, v: &ComponentValue<'_>) -> Option<bool> {
+    let in_range = |n: f64| range.is_none_or(|r| n >= r.min && n <= r.max);
+    let plain = |repr: &str| !repr.bytes().any(|b| matches!(b, b'e' | b'E'));
+    let token = match v {
+        ComponentValue::Token(t) => Some(t),
+        _ => None,
+    };
+    let zero =
+        matches!(token, Some(Token::Number { value, repr, .. }) if *value == 0.0 && plain(repr));
+    let unit_of = |units: &[&str]| {
+        zero || matches!(token, Some(Token::Dimension { value, unit, repr, .. })
+            if plain(repr) && in_range(*value) && units.iter().any(|u| unit.eq_ignore_ascii_case(u)))
+    };
+    let ident = |w: &str| !w.starts_with('-');
+    Some(match name {
+        "length" => unit_of(&["em", "ex", "px", "cm", "mm", "in", "pt", "pc"]),
+        "angle" => unit_of(&["deg", "grad", "rad"]),
+        "time" => unit_of(&["ms", "s"]),
+        "frequency" => unit_of(&["hz", "khz"]),
+        "percentage" => matches!(token, Some(Token::Percentage { value, repr })
+            if plain(repr) && in_range(*value)),
+        "number" => matches!(token, Some(Token::Number { value, repr, .. })
+            if plain(repr) && in_range(*value)),
+        "integer" => {
+            matches!(token, Some(Token::Number { value, repr, num_type: NumericType::Integer })
+            if plain(repr) && in_range(*value))
+        }
+        "ident" | "custom-ident" => matches!(token, Some(Token::Ident(w)) if ident(w)),
+        "css2-family-word" => matches!(token, Some(Token::Ident(w))
+            if ident(w) && !w.eq_ignore_ascii_case("inherit")),
+        "hex-color" => matches!(token, Some(Token::Hash { value, .. })
+            if matches!(value.len(), 3 | 6) && value.bytes().all(|b| b.is_ascii_hexdigit())),
+        "url" => match v {
+            ComponentValue::Token(Token::Url(_)) => true,
+            ComponentValue::Function { name, args } if name.eq_ignore_ascii_case("url") => {
+                matches!(
+                    significant(args).as_slice(),
+                    [ComponentValue::Token(Token::String(_))]
+                )
+            }
+            _ => false,
+        },
+        "string" | "css2-font-weight" | "unicode-range-token" => {
+            return base_type(name, range, v);
+        }
+        // Today's other base types: CSS2 has none of them.
+        _ if is_base_type(name) => false,
         _ => return None,
     })
 }

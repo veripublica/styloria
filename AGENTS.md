@@ -46,7 +46,7 @@ Rules the code follows:
 - **No judgement on whether something is allowed where it stands.** Blocks are
   lists of declarations and nested rules in source order, whatever rule holds
   them. Context rules belong to the caller, apart from the checks `validate`
-  lists below.
+  and `css2` list below.
 
 ## API
 
@@ -241,8 +241,41 @@ Grammars come from mdn-data (`MDN_DATA_VERSION`, now 2.37.2), read in CSS Values
 4's value definition syntax, with cited corrections where the specifications
 are ahead of it. A value in a specification's grammar is Valid even if no engine
 has it yet. The CSS-wide keywords fit properties, and descriptors only in
-`@page`. CSS2's grammars come from its own Appendices F and G, and are used only
-for `valid_under`.
+`@page`. CSS2's grammars come from its own Appendices F and G, with the 2003
+errata's Known Errors, and serve `valid_under` and `css2`.
+
+### CSS2
+
+`css2_departures(&sheet)`, `css2_block_departures(&items)` (a `style`
+attribute) and `css2_declaration_departures(&decl)` list what is outside CSS2
+(REC-CSS2-19980512), in source order, each with a `Css2DepartureKind` and a
+span. CSS2 §3.1 is the test: written to Appendix D's grammar, with only the
+at-rules, property names and values CSS2 defines. EPUB 2 cites that
+Recommendation, but nothing here is specific to EPUB.
+
+`Css2DepartureKind`: `AtRule { name }`, `MisplacedAtRule { name }`,
+`AtRulePrelude { name }`, `Namespace { prefix, used }`, `MediaQuery`,
+`NestedRule`, `MisplacedDeclaration`, `Property { name, why }`,
+`Value { property }`, `Selector(SelectorDeparture)`.
+
+- `PropertyDeparture` splits names: `VendorPrefixed { prefix }` (CSS 2.1
+  §4.1.2.1's shape), `Custom` (`--*`) and `Undefined`. All three are outside
+  CSS2.
+- `SelectorDeparture`: `PseudoElement` (`::`), `Combinator` (`~`, `||`),
+  `AttributeOperator` (`^=` `$=` `*=`), `AttributeFlag`, `AttributeValue`,
+  `Namespace`, `FunctionalPseudoClass` (an argument other than one
+  identifier), `Nesting`, `Identifier` (a name starting with `-`) and
+  `Other`.
+- `Namespace`'s `used` says whether a type or attribute selector carries the
+  prefix; a default namespace is always used.
+- Values are matched against CSS2's own base types: its units only, no math
+  functions, `#rgb` and `#rrggbb` only, no exponent. In `@page`, an `em` or `ex`
+  length is out too (§13.2.1).
+
+Where the grammar takes any identifier, the name is not judged: a pseudo-class
+or pseudo-element after one colon (`:last-child`), a media type
+(`@media amzn-kf8`). A rule that is out is one finding, and nothing inside it
+is checked again.
 
 ### References
 
@@ -311,7 +344,8 @@ those. It is one browser and a horizontal, left-to-right shelf.
 ## Layout
 
 No `tests/` directory: tests sit beside the code, in `#[cfg(test)]` modules and
-`src/values/tests.rs` and `src/cssom/tests.rs`, plus doc tests.
+`src/values/tests.rs`, `src/cssom/tests.rs` and `src/css2/tests.rs`, plus doc
+tests.
 
 | Path | Holds |
 | --- | --- |
@@ -326,6 +360,7 @@ No `tests/` directory: tests sit beside the code, in `#[cfg(test)]` modules and
 | `src/cssom.rs` | Which declarations the parsed sheet keeps |
 | `src/at_rule.rs` | At-rule preludes, `evaluate_supports` |
 | `src/validate.rs`, `src/values/` | Diagnostics; value grammars |
+| `src/css2.rs` | What is outside CSS2 |
 | `src/properties.rs` | Shorthands and logical properties |
 | `src/references.rs` | What a sheet points at |
 | `src/serialize.rs` | The tree back to CSS |

@@ -685,3 +685,25 @@ fn every_css2_grammar_is_complete() {
         walk(node, g, name);
     }
 }
+
+/// CSS2's base types are its own (D.2, §4.3, with the errata): no newer unit,
+/// math function, exponent or 4- and 8-digit colour.
+#[test]
+fn css2_reads_its_own_base_types() {
+    for decl in [
+        "marker-offset: 1px",
+        "marker-offset: 0",
+        "marker-offset: -1.5em",
+    ] {
+        assert_eq!(property_under(decl), Some(ValidUnder::Css2), "{decl}");
+    }
+    for decl in [
+        "marker-offset: 1rem",
+        "marker-offset: 1Q",
+        "marker-offset: calc(1px)",
+        "marker-offset: 1e1px",
+        "marker-offset: 1px 2px",
+    ] {
+        assert_eq!(property_under(decl), None, "{decl}");
+    }
+}

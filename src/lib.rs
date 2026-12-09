@@ -20,6 +20,8 @@
 //! - [`validate`] and [`values`]: unknown properties and descriptors, and
 //!   values that cannot fit their grammar ([`validate_parsed_stylesheet`],
 //!   [`check_value`], [`check_descriptor`]).
+//! - [`css2`]: what a stylesheet holds outside CSS2 (REC-CSS2-19980512),
+//!   which EPUB 2 cites ([`css2_departures`]).
 //! - [`references`]: the URLs and selector names a stylesheet points at.
 //! - [`at_rule`]: the preludes of `@namespace`, `@import`, `@layer`, `@media`.
 //! - [`serialize`]: the tree back to CSS.
@@ -28,6 +30,7 @@ pub mod at_rule;
 pub mod cascade;
 #[cfg(feature = "legacy-cjk")]
 mod cjk;
+pub mod css2;
 mod css2_syntaxes;
 pub mod cssom;
 pub mod decode;
@@ -60,6 +63,10 @@ pub use at_rule::{
 pub use cascade::{
     Candidate, Cascade, ElementStyle, MAX_IMPORT_DEPTH, PropertyAnswer, Setter, Sheet,
     StyleComparer, StyleComparison, StyleDifference, UnknownReason, UnknownReasons,
+};
+pub use css2::{
+    Css2Departure, Css2DepartureKind, PropertyDeparture, SelectorDeparture, css2_block_departures,
+    css2_declaration_departures, css2_departures,
 };
 pub use cssom::{
     CssomDeclaration, DeclarationContext, DropReason, Kept, KeptUnknown, cssom_block_declarations,
