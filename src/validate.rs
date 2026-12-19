@@ -652,10 +652,33 @@ mod tests {
         // In order: @charset, @layer statements, @import, @namespace.
         assert_eq!(
             kinds(
-                "@charset \"x\"; @layer a; @import \"a.css\"; @layer b; @import \"b.css\"; @namespace svg \"u\"; @namespace \"d\"; p { }"
+                "@charset \"x\"; @layer a; @import \"a.css\"; @charset \"y\"; @import \"b.css\"; @namespace svg \"u\"; @namespace \"d\"; p { }"
             ),
             []
         );
+        assert_eq!(kinds("@layer a; @namespace \"u\"; p { }"), []);
+        // An @layer statement after an @import or @namespace ends their
+        // place (CSS Cascade 5, "Declaring a Layer Without Styles").
+        assert_eq!(
+            kinds("@import \"a.css\"; @layer x; @import \"b.css\";"),
+            [m("import")]
+        );
+        assert_eq!(
+            kinds("@import \"a.css\"; @layer x, y; @import \"b.css\";"),
+            [m("import")]
+        );
+        assert_eq!(
+            kinds("@namespace x \"u\"; @layer y; @namespace z \"v\";"),
+            [m("namespace")]
+        );
+        assert_eq!(
+            kinds("@import \"a.css\"; @layer x; @namespace z \"v\";"),
+            [m("namespace")]
+        );
+        // Only one that counts: a dropped @import, or an invalid @layer
+        // statement, moves nothing.
+        assert_eq!(kinds("@import 5; @layer x; @import \"b.css\";"), []);
+        assert_eq!(kinds("@import \"a.css\"; @layer 5; @import \"b.css\";"), []);
         assert_eq!(kinds("p { } @import \"a.css\";"), [m("import")]);
         assert_eq!(kinds("@namespace \"u\"; @import \"a.css\";"), [m("import")]);
         assert_eq!(kinds("@font-face { } @namespace \"u\";"), [m("namespace")]);

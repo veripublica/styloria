@@ -328,7 +328,10 @@ pub(crate) enum Placement {
 /// Each top-level rule's [`Placement`]. `@import` must precede every other
 /// valid rule (CSS Cascade 5, "Importing Style Sheets"), and `@namespace`
 /// every one but `@import` (CSS Namespaces, "Declaring namespaces").
-/// `@charset` and `@layer` statements may stand anywhere among them. A rule a browser drops
+/// `@charset` may stand anywhere among them. An `@layer` statement may stand
+/// before the first `@import` or `@namespace`; after one, it ends their
+/// place, so every later `@import` and `@namespace` is misplaced (CSS
+/// Cascade 5, "Declaring a Layer Without Styles"). A rule a browser drops
 /// does not count: an unknown at-rule, a style rule whose selector is
 /// invalid (a namespace prefix not declared before it included), an
 /// `@import` or `@namespace` whose prelude is.
@@ -349,6 +352,9 @@ pub(crate) fn layout(sheet: &Stylesheet<'_>) -> (Vec<Placement>, Vec<Option<Span
         Body,
     }
     let mut phase = Phase::Imports;
+    // Whether an `@import` or `@namespace` has counted: an `@layer`
+    // statement after one ends their place.
+    let mut seen_import_or_ns = false;
     let mut out = Vec::with_capacity(sheet.rules.len());
     let mut undeclared = Vec::with_capacity(sheet.rules.len());
     let mut ns = Namespaces::default();
@@ -358,16 +364,23 @@ pub(crate) fn layout(sheet: &Stylesheet<'_>) -> (Vec<Placement>, Vec<Option<Span
         match &rule.node {
             Rule::At(at) => {
                 let is = |n: &str| at.name.eq_ignore_ascii_case(n);
-                if is("charset") || (is("layer") && at.block.is_none()) {
+                if is("charset") {
+                } else if is("layer") && at.block.is_none() {
+                    if seen_import_or_ns && parse_layer_rule(at).is_some() {
+                        phase = Phase::Body;
+                    }
                 } else if is("import") {
                     if phase > Phase::Imports {
                         place = Placement::Misplaced;
+                    } else if parse_import_rule(&at.prelude).is_some() {
+                        seen_import_or_ns = true;
                     }
                 } else if is("namespace") {
                     if phase > Phase::Namespaces {
                         place = Placement::Misplaced;
                     } else if let Some(decl) = parse_namespace_rule(&at.prelude) {
                         phase = Phase::Namespaces;
+                        seen_import_or_ns = true;
                         match decl.prefix {
                             Some(p) => ns.prefixes.push((p, decl.uri)),
                             None => ns.default = Some(decl.uri),
@@ -903,7 +916,7 @@ mod tests {
 
     #[test]
     fn namespaces_come_from_the_head_of_the_sheet_only() {
-        let css = "@charset \"utf-8\"; @import \"a.css\"; @layer x;\n\
+        let css = "@charset \"utf-8\"; @layer x; @import \"a.css\";\n\
                    @namespace svg url(S); @namespace url(H); @namespace svg url(S2);\n\
                    p { } @namespace late url(L);";
         let (sheet, _) = crate::parse_stylesheet(css);
@@ -912,6 +925,10 @@ mod tests {
         assert_eq!(ns.resolve("svg"), Some("S2"), "the later declaration wins");
         assert_eq!(ns.resolve("late"), None, "after a style rule: ignored");
         assert_eq!(ns.resolve("SVG"), None, "prefixes are case-sensitive");
+        // An @layer statement after an @import ends the namespaces' place.
+        let css = "@import \"a.css\"; @layer x; @namespace svg url(S);";
+        let (sheet, _) = crate::parse_stylesheet(css);
+        assert_eq!(Namespaces::from_stylesheet(&sheet).resolve("svg"), None);
     }
 
     #[test]

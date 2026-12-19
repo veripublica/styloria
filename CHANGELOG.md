@@ -21,6 +21,19 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
   `screen,,print`) still makes an `Invalid` entry. Only the list a caller
   reads changes. Cascade and validation answers stay the same, because an
   `Invalid` entry never matched and was never reported.
+- **An `@layer` statement after an `@import` or `@namespace` ends their
+  place.** Before, an `@layer` statement was skipped anywhere among them. In
+  `@import "a.css"; @layer x; @import "b.css";` the second `@import` is now
+  misplaced, as CSS Cascade 5 says ("Declaring a Layer Without Styles": any
+  `@layer` rule after an `@import` or `@namespace` makes every later one
+  ignored). The same goes for an `@namespace` after one, as in
+  `@namespace x url(u); @layer y; @namespace z url(v);`. Firefox 162 drops
+  all three. An `@layer` statement before the first one still stands
+  (`@layer a; @import "b.css";`). Only a rule that counts moves the order: a
+  dropped `@import`, or an invalid `@layer` statement, moves nothing. Three
+  things change with it. The validator reports `MisplacedAtRule` for such a
+  rule. `Namespaces` does not declare its prefix. The cascade does not follow
+  such an `@import`.
 
 ## [0.25.0] - 2026-12-09
 
