@@ -187,15 +187,28 @@ pub fn parse_import_rule<'a>(prelude: &Values<'a>) -> Option<ImportRule<'a>> {
 ///
 /// Never fails as a whole: a query the grammar rejects becomes
 /// [`MediaQuery::Invalid`] and the others stand, as Media Queries says.
+///
+/// One trailing comma adds no entry: CSS Syntax 3 §5.4.10 stops once the
+/// comma after the last group is discarded, so `screen,` is `[screen]`. A
+/// trailing comma followed only by whitespace (`@media screen, {`) is read
+/// the same way, as the all-whitespace list is the empty list. A leading or
+/// doubled comma still makes an [`MediaQuery::Invalid`] entry.
 pub fn parse_media_query_list<'a>(values: &Values<'a>) -> MediaQueryList<'a> {
-    if values
-        .iter()
-        .all(|cv| matches!(cv.node, ComponentValue::Token(Token::Whitespace)))
-    {
+    let blank = |part: &[Spanned<ComponentValue<'a>>]| {
+        part.iter()
+            .all(|cv| matches!(cv.node, ComponentValue::Token(Token::Whitespace)))
+    };
+    if blank(values) {
         return MediaQueryList::default();
     }
-    let queries = values
+    let mut parts: Vec<_> = values
         .split(|cv| matches!(cv.node, ComponentValue::Token(Token::Comma)))
+        .collect();
+    if parts.len() > 1 && parts.last().is_some_and(|p| blank(p)) {
+        parts.pop();
+    }
+    let queries = parts
+        .into_iter()
         .map(|part| {
             let span = trimmed_span(part);
             Spanned::new(media_query(part).unwrap_or(MediaQuery::Invalid), span)
@@ -1011,7 +1024,22 @@ mod tests {
         assert_eq!(shapes("screen print"), ["invalid"]);
         assert_eq!(shapes("screen and color"), ["invalid"]);
         assert_eq!(shapes("1px"), ["invalid"]);
-        assert_eq!(shapes("screen,"), ["None/screen/0", "invalid"]);
+        // One trailing comma adds no entry (CSS Syntax 3 §5.4.10), with or
+        // without whitespace after it; a leading or doubled one does.
+        assert_eq!(shapes("screen,"), ["None/screen/0"]);
+        assert_eq!(shapes("screen, "), ["None/screen/0"]);
+        assert_eq!(shapes("screen , \t\n"), ["None/screen/0"]);
+        assert_eq!(shapes(",screen"), ["invalid", "None/screen/0"]);
+        assert_eq!(
+            shapes("screen,,print"),
+            ["None/screen/0", "invalid", "None/print/0"]
+        );
+        assert_eq!(
+            shapes("screen, ,print"),
+            ["None/screen/0", "invalid", "None/print/0"]
+        );
+        assert_eq!(shapes("screen,,"), ["None/screen/0", "invalid"]);
+        assert_eq!(shapes(","), ["invalid"]);
     }
 
     #[test]

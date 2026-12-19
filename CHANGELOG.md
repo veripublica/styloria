@@ -7,6 +7,21 @@ styloria is pre-1.0, so new features and breaking changes both land as
 minor-version bumps (`0.x.0`), per [Cargo's SemVer compatibility
 rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
+## [Unreleased]
+
+### Changed
+
+- **A single trailing comma in a media query list adds no entry.**
+  `parse_media_query_list` gave `screen,` as `[screen, Invalid]`, following
+  the 2021 Editor's Draft. CSS Syntax 3 §5.4.10, in the Candidate
+  Recommendation Draft of 1 October 2026, stops once the last comma is
+  discarded, so the list is `[screen]`. A trailing comma followed only by
+  whitespace (`@media screen, {`) also adds no entry, just as an
+  all-whitespace list is the empty list. A leading or doubled comma (`,screen`,
+  `screen,,print`) still makes an `Invalid` entry. Only the list a caller
+  reads changes. Cascade and validation answers stay the same, because an
+  `Invalid` entry never matched and was never reported.
+
 ## [0.25.0] - 2026-12-09
 
 ### Added
